@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0c10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="UltraReal" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Estúdio UltraRealismo</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot" id="connDot" title="Status da conexão"></div>
+      <div>
+        <h1>Estúdio UltraReal</h1>
+        <p class="subtitle" id="connLabel">Nano Banana 3 • Antigravity PC</p>
+      </div>
+    </div>
+    <button class="icon-btn" id="refreshBtn" aria-label="Atualizar" title="Atualizar fila e galeria">↻</button>
+  </header>
+
+  <main class="container">
+    <!-- AVISO DE CONFIGURAÇÃO INICIAL -->
+    <section class="card setup-banner hidden" id="setupBanner">
+      <div class="badge warn">Configuração única</div>
+      <h2>Conecte ao seu estúdio privado</h2>
+      <p class="muted">
+        Suas fotos ficam 100% privadas no repositório <code>Jhonny-max/estudio-ultrarealismo-dados</code>.
+        Cole abaixo um <strong>Fine-Grained Token</strong> do GitHub com acesso somente a esse repositório — ele fica salvo apenas neste celular.
+      </p>
+      <a class="link-btn" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">
+        1. Gerar Token no GitHub ↗
+      </a>
+      <p class="tiny muted">
+        No GitHub: escolha <strong>Only select repositories → estudio-ultrarealismo-dados</strong> e marque <strong>Repository permissions → Contents: Read and write</strong> (e opcionalmente <strong>Issues: Read and write</strong>).
+      </p>
+      <div class="field">
+        <label for="quickTokenInput">2. Cole seu token aqui</label>
+        <input id="quickTokenInput" type="password" placeholder="github_pat_..." autocomplete="off" />
+      </div>
+      <button class="btn primary full" id="quickConnectBtn">Conectar Estúdio</button>
+      <div class="divider">ou envie sem token</div>
+      <a class="btn ghost full" href="https://github.com/Jhonny-max/estudio-ultrarealismo-dados/issues/new?labels=fila&title=Nova+Foto" target="_blank" rel="noopener">
+        Enviar foto via Issue no app do GitHub ↗
+      </a>
+    </section>
+
+    <!-- ABA 1: ENVIAR FOTO -->
+    <section class="tab-view" id="tabSend">
+      <div class="card">
+        <label class="dropzone" for="fileInput" id="dropzone">
+          <input id="fileInput" type="file" accept="image/*" multiple hidden />
+          <div class="dropzone-icon">📷</div>
+          <div class="dropzone-title">Escolher fotos da galeria ou câmera</div>
+          <div class="dropzone-sub">Você pode selecionar 1 ou várias imagens de uma vez</div>
+        </label>
+
+        <div id="previewGrid" class="preview-grid hidden"></div>
+
+        <div class="field">
+          <label>Modo de Realismo</label>
+          <div class="chips" id="modeChips">
+            <button type="button" class="chip active" data-mode="auto">
+              <strong>Automático</strong>
+              <span>Agente decide o melhor modo</span>
+            </button>
+            <button type="button" class="chip" data-mode="preservar_produto">
+              <strong>Preservar Pessoa / Produto</strong>
+              <span>Looks, roupas, joias e tatuagens intactos</span>
+            </button>
+            <button type="button" class="chip" data-mode="recriar_cena">
+              <strong>Recriar 100% Foto Real</strong>
+              <span>Cenas, veículos, paisagens e artes CGI</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="notesInput">Observação opcional para o agente</label>
+          <textarea id="notesInput" rows="2" placeholder="Ex.: manter a roupa 100% igual, luz natural da manhã, corrigir sombras no chão..."></textarea>
+        </div>
+
+        <div class="progress-wrap hidden" id="uploadProgressWrap">
+          <div class="progress-bar"><div class="progress-fill" id="uploadProgressFill"></div></div>
+          <div class="tiny muted" id="uploadProgressText">Enviando...</div>
+        </div>
+
+        <button class="btn primary full" id="sendBtn" disabled>Enviar para a Fila do PC</button>
+      </div>
+
+      <div class="card compact-tip">
+        <div class="tip-row">
+          <span class="tip-icon">💻</span>
+          <div>
+            <strong>Custo zero de API:</strong> as fotos vão para sua fila privada e o Antigravity no computador processa com <strong>Nano Banana 3</strong> (plano Gemini), faz a conferência forense e salva tudo em <code>Downloads\Estudio-UltraRealismo\Prontas\</code>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: GALERIA & FILA -->
+    <section class="tab-view hidden" id="tabGallery">
+      <div class="section-head">
+        <h2>Na fila (aguardando PC)</h2>
+        <span class="pill" id="pendingCount">0</span>
+      </div>
+      <div id="pendingList" class="job-list">
+        <div class="empty-state">Nenhuma foto aguardando na fila.</div>
+      </div>
+
+      <div class="section-head" style="margin-top: 22px;">
+        <h2>Prontas com Conferência</h2>
+        <span class="pill success" id="doneCount">0</span>
+      </div>
+      <div id="doneList" class="job-list">
+        <div class="empty-state">As fotos processadas aparecerão aqui com nota e comparador Antes × Depois.</div>
+      </div>
+    </section>
+
+    <!-- ABA 3: CONFIGURAÇÕES -->
+    <section class="tab-view hidden" id="tabSettings">
+      <div class="card">
+        <h2>Conexão com GitHub Privado</h2>
+        <div class="field">
+          <label for="ownerInput">Usuário GitHub</label>
+          <input id="ownerInput" type="text" value="Jhonny-max" />
+        </div>
+        <div class="field">
+          <label for="repoInput">Repositório privado de dados</label>
+          <input id="repoInput" type="text" value="estudio-ultrarealismo-dados" />
+        </div>
+        <div class="field">
+          <label for="tokenInput">Fine-Grained Personal Access Token</label>
+          <input id="tokenInput" type="password" placeholder="github_pat_..." autocomplete="off" />
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="saveSettingsBtn">Salvar e Testar</button>
+          <button class="btn danger" id="clearTokenBtn">Remover Token</button>
+        </div>
+        <p class="tiny muted" id="settingsStatus" style="margin-top: 10px;"></p>
+      </div>
+
+      <div class="card">
+        <h2>Envio Alternativo (Sem Token)</h2>
+        <p class="muted tiny">
+          Se estiver em outro aparelho ou preferir usar o app oficial do GitHub no celular, basta abrir uma Issue privada e anexar a foto — o Antigravity também monitora as Issues da fila.
+        </p>
+        <a class="btn ghost full" id="issueFallbackLink" href="https://github.com/Jhonny-max/estudio-ultrarealismo-dados/issues/new?labels=fila&title=Nova+Foto" target="_blank" rel="noopener">
+          Abrir nova Issue com foto no GitHub ↗
+        </a>
+      </div>
+
+      <div class="card">
+        <h2>Instalar na Tela Inicial</h2>
+        <p class="muted tiny">
+          <strong>Android (Chrome):</strong> toque nos 3 pontinhos ⋮ → <em>Adicionar à tela inicial / Instalar app</em>.<br />
+          <strong>iPhone (Safari):</strong> toque em Compartilhar ↑ → <em>Adicionar à Tela de Início</em>.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- BARRA DE NAVEGAÇÃO INFERIOR -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="tabSend">
+      <span class="nav-ico">✦</span>
+      <span>Enviar</span>
+    </button>
+    <button class="nav-btn" data-tab="tabGallery">
+      <span class="nav-ico">◫</span>
+      <span>Galeria</span>
+      <span class="nav-badge hidden" id="navBadge">0</span>
+    </button>
+    <button class="nav-btn" data-tab="tabSettings">
+      <span class="nav-ico">⚙</span>
+      <span>Config</span>
+    </button>
+  </nav>
+
+  <!-- MODAL DE CONFERÊNCIA ANTES × DEPOIS -->
+  <div class="modal hidden" id="resultModal" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h3 id="modalTitle">Conferência de Realismo</h3>
+          <p class="tiny muted" id="modalMeta"></p>
+        </div>
+        <button class="icon-btn" id="closeModalBtn" aria-label="Fechar">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="score-strip" id="modalScores"></div>
+
+        <div class="view-toggle">
+          <button class="toggle-btn active" id="btnViewSlider">Slider Antes × Depois</button>
+          <button class="toggle-btn" id="btnViewSide">Lado a Lado</button>
+          <button class="toggle-btn" id="btnViewFinal">Só Final</button>
+        </div>
+
+        <div class="compare-stage" id="sliderStage">
+          <img id="cmpAfterImg" class="cmp-img" alt="Versão Ultra Realista" />
+          <div class="cmp-before-wrap" id="cmpBeforeWrap">
+            <img id="cmpBeforeImg" class="cmp-img" alt="Original" />
+          </div>
+          <div class="cmp-handle" id="cmpHandle"><span>⇄</span></div>
+          <span class="cmp-tag left">Original</span>
+          <span class="cmp-tag right">Ultra Realista</span>
+          <input type="range" min="0" max="100" value="50" id="cmpRange" class="cmp-range" aria-label="Comparar antes e depois" />
+        </div>
+
+        <div class="single-stage hidden" id="singleStage">
+          <img id="singleImg" alt="Visualização" />
+        </div>
+
+        <div class="btn-row" style="margin-top: 14px;">
+          <button class="btn primary" id="downloadFinalBtn">⬇ Baixar Final</button>
+          <button class="btn ghost" id="downloadSideBtn">⬇ Baixar Lado a Lado</button>
+        </div>
+
+        <div class="audit-box" id="modalAudit"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
